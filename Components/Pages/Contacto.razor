@@ -1,0 +1,215 @@
+﻿@page "/contacto"
+
+@rendermode InteractiveServer
+
+@using Microsoft.EntityFrameworkCore
+@using waPWS2026Blazor.Data
+
+@inject ApplicationDbContext _contexto
+@inject IJSRuntime JS;
+
+<div class="card border-primary">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-1">Formulario Comentarios :: Admin</h4>
+    </div>
+    <div class="card-body">
+        @if (!String.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="alert alert-success mt-3 animate-fade-in">
+                @mensajeExito
+            </div>
+        }
+
+        <EditForm Model="coment" OnValidSubmit="Crear">
+
+
+            <DataAnnotationsValidator />
+
+            <div class="mb-3">
+                <label class="form-label">Nombre</label>
+                @* <input class="form-control" type="text" @bind="coment.Nombre" /> *@
+                <InputText class="form-control" @bind-Value="coment.Nombre" />
+                <ValidationMessage For="@(() => coment.Nombre)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                @* <input class="form-control" type="email" @bind="coment.Email" /> *@
+                <InputText class="form-control" @bind-Value="coment.Email" />
+                <ValidationMessage For="@(() => coment.Email)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Tipo Comentario</label>
+                <select class="form-select" @bind="coment.TipoComentario">
+                    <option value="">--------SELECCIONE--------</option>
+                    <option value="sugerencias">Sugerencias</option>
+                    <option value="quejas">Quejas</option>
+                    <option value="felicitaciones">Felicitaciones</option>
+                </select>
+                <ValidationMessage For="@(() => coment.TipoComentario)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Comentarios</label>
+                @* <input class="form-control" type="text" @bind="coment.Comentarios" /> *@
+                <InputText class="form-control" @bind-Value="coment.Comentarios" />
+                <ValidationMessage For="@(() => coment.Comentarios)" />
+            </div>
+            <div class="mt-4">
+                <button class="btn btn-primary" type="submit">Crear</button>
+                @if (coment.idComentario > 0)
+                {
+                    <button class="btn btn-warning ms-4" type="button" @onclick="Actualizar">Actualizar</button>
+                    <button class="btn btn-danger ms-4" type="button" @onclick="Eliminar">Eliminar</button>
+                }
+                <button class="btn btn-secondary ms-4" type="button" @onclick="Cancelar">Cancelar</button>
+            </div>
+
+        </EditForm>
+
+    </div>
+</div>
+
+<br />
+<br />
+<br />
+
+@if (comentarios == null)
+{
+    <p class="alert alert-info">
+        Cargando comentarios...
+    </p>
+}
+else
+{
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="input-group">
+                <input class="form-control" type="text" @bind="datoBuscar" placeholder="dato a buscar"
+                       @bind:event="oninput" @onkeyup="Filtrar" />
+                <button class="btn btn-secondary ms-4" type="button" @onclick="Filtrar">Buscar</button>
+            </div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Email</th>
+                <th scope="col">Tipo Comentario</th>
+                <th scope="col">Comentarios</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var comentario in comentarios)
+            {
+                <tr>
+                    <td>@comentario.idComentario</td>
+                    <td>@comentario.Nombre</td>
+                    <td>@comentario.Email</td>
+                    <td>@comentario.TipoComentario</td>
+                    <td>@comentario.Comentarios</td>
+                    <td>
+                        <button class="btn btn-info" @onclick="() => Seleccionar(comentario)">Seleccionar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+
+    </table>
+}
+
+@code {
+    Comentario coment = new Comentario();
+
+    private Comentario[]? comentarios;
+
+    private string mensajeExito = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Listar();
+    }
+
+    async Task Listar()
+    {
+        //comentarios = await _contexto.TbComentarios.ToArrayAsync();
+
+        comentariosFiltrados = await _contexto.TbComentarios.ToArrayAsync();
+        Filtrar();
+    }
+
+    private string datoBuscar = "";
+    private Comentario[]? comentariosFiltrados;
+
+    void Filtrar()
+    {
+        if (String.IsNullOrWhiteSpace(datoBuscar))
+        {
+            comentarios = comentariosFiltrados;
+        }
+        else
+        {
+            comentarios = comentariosFiltrados
+            .Where(x =>
+                x.Nombre.Contains(datoBuscar, StringComparison.OrdinalIgnoreCase) ||
+                x.Email.Contains(datoBuscar, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        }
+    }
+
+    async Task Crear()
+    {
+        _contexto.TbComentarios.Add(coment);
+        await _contexto.SaveChangesAsync();
+        var nuevoComentario = new Comentario();
+        coment = nuevoComentario;
+        await Listar();
+        Console.WriteLine("Creando");
+        mensajeExito = "Comentario creado exitosamente";
+        StateHasChanged();
+
+        await Task.Delay(3000);
+        mensajeExito = "";
+    }
+
+    async Task Actualizar()
+    {
+        var DBObjeto = await _contexto.TbComentarios.FindAsync(coment.idComentario);
+        await _contexto.SaveChangesAsync();
+        coment = new Comentario();
+
+        await Listar();
+    }
+
+    async Task Eliminar()
+    {
+        bool confirmado = await JS.InvokeAsync<bool>("confirm", "¿Realmente quieres eliminar?");
+
+        if (confirmado)
+        {
+            _contexto.TbComentarios.Remove(coment);
+            await _contexto.SaveChangesAsync();
+
+            coment = new Comentario();
+
+            await Listar();
+        }
+    }
+
+    void Seleccionar(Comentario _comentario)
+    {
+        coment = _comentario;
+    }
+
+    void Cancelar()
+    {
+        coment = new Comentario();
+        mensajeExito = "";
+    }
+
+}

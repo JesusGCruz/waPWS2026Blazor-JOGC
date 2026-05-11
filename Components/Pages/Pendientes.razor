@@ -1,0 +1,43 @@
+﻿@page "/pendientes"
+@using waPWS2026Blazor.Models
+@rendermode InteractiveServer
+
+<h3 class="fw-bold fst-italic">Pendientes (@pendientes.Count(pendiente => !pendiente.Realizado))</h3>
+
+<div class="mb-3">
+    <ul class="list-group">
+        @* Aqui va la lista de pendientes *@
+        @foreach (var pendiente in pendientes)
+        {
+            <li class="list-group-item">
+                <input type="checkbox" class="form-check-input me-1" @bind="pendiente.Realizado" id=">@pendiente.DatoPendiente" />
+                <label class="form-check-label stretched-link" for=">@pendiente.DatoPendiente">@pendiente.DatoPendiente</label>
+                @* <input @bind="pendiente.DatoPendiente"/> *@
+            </li>
+        }
+    </ul>
+</div>
+
+<div class="mb-3">
+    @* <input @bind="nuevoPendiente" class="form-control" />
+    <button @onclick="Agregar">Agregar</button> *@
+    <div class="input-group mb-3 input-group-lg">
+        <button class="btn btn-outline-primary" type="button" @onclick="Agregar">Agregar</button>
+        <input type="text" class="form-control" placeholder="Tarea por hacer" @bind="nuevoPendiente">
+    </div>
+</div>
+
+@code {
+    private List<Pendiente> pendientes = new();
+    string nuevoPendiente = "";
+
+    private void Agregar()
+    {
+        if (!string.IsNullOrWhiteSpace(nuevoPendiente))
+        {
+            pendientes.Add(new Pendiente { DatoPendiente = nuevoPendiente.Trim() });
+
+            nuevoPendiente = string.Empty;
+        }
+    }
+}
